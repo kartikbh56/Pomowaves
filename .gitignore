@@ -2,4 +2,5 @@ node_modules
 .env
 .env.production
 .vercel
+/dist/
 .env*.local
