@@ -53,7 +53,7 @@ export default function TimerMode({ firstClick }) {
               btn === mode
                 ? {
                     backgroundColor: currentModeColor,
-                    color: "white",
+                    color: "var(--focus-ink, white)",
                     borderColor: currentModeColor,
                   }
                 : {}

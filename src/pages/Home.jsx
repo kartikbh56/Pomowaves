@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarDays, Circle, Sparkles } from "lucide-react";
+import { ArrowDownRight, CalendarDays, Check, Clock3, Sparkles } from "lucide-react";
 import Timer from "../components/Timer/Timer";
 import Tasks from "../components/Tasks/Tasks";
 import { useTasksStore } from "../store/useTasksStore";
@@ -8,35 +8,23 @@ export default function Home() {
   const completed = tasks.filter((task) => task.completed === task.estimated).length;
   const today = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
 
-  return (
-    <main className="workspace-main">
-      <div className="workspace-shell">
-        <header className="workspace-heading">
-          <div>
-            <div className="eyebrow"><CalendarDays aria-hidden="true" /> {today}</div>
-            <h1>Find your <span>flow.</span></h1>
-            <p>A clear mind starts with one thing at a time.</p>
-          </div>
-          <div className="day-progress" aria-label={`${completed} of ${tasks.length} tasks completed today`}>
-            <div className="day-progress-icon"><Sparkles aria-hidden="true" /></div>
-            <div><span className="day-progress-label">TODAY&apos;S MOMENTUM</span><strong>{completed}<small> / {tasks.length} tasks done</small></strong></div>
-            <ArrowUpRight className="day-progress-arrow" aria-hidden="true" />
-          </div>
-        </header>
+  return <main className="focus-home">
+    <section className="daily-intro">
+      <div className="intro-copy"><div className="eyebrow"><CalendarDays aria-hidden="true" /> {today}</div><h1>One thing<br /><em>at a time.</em></h1></div>
+      <div className="intro-aside"><span className="intro-aside-label">A NOTE TO SELF</span><p>Progress is not a race. Let your attention land where it matters.</p><a href="#focus-session">Settle in <ArrowDownRight aria-hidden="true" /></a></div>
+      <div className="intro-tally"><span className="tally-mark"><Check aria-hidden="true" /></span><strong>{String(completed).padStart(2,"0")}<small> / {String(tasks.length).padStart(2,"0")}</small></strong><span>tasks complete</span></div>
+    </section>
 
-        <div className="workspace-grid">
-          <section className="focus-panel" aria-label="Focus timer">
-            <div className="panel-kicker"><span className="live-indicator" /> THE FOCUS ROOM <span className="panel-rule" /></div>
-            <Timer />
-            <div className="focus-note"><Circle aria-hidden="true" /><span>Small steps. Full attention.</span><span className="focus-note-index">01 — 03</span></div>
-          </section>
-          <section className="tasks-panel" aria-label="Tasks and progress">
-            <div className="tasks-panel-heading"><div><span className="eyebrow">YOUR PLAN</span><h2>Today&apos;s list</h2></div><span className="tasks-count">{String(tasks.length).padStart(2, "0")}</span></div>
-            <Tasks />
-          </section>
-        </div>
-        <footer className="workspace-footer"><span>MAKE SPACE FOR WHAT MATTERS</span><span>ONE SESSION AT A TIME <ArrowUpRight aria-hidden="true" /></span></footer>
-      </div>
-    </main>
-  );
+    <section id="focus-session" className="focus-runway" aria-label="Focus timer">
+      <div className="runway-index"><span>01</span><span>FOCUS SESSION</span><span className="runway-live"><i /> LIVE</span></div>
+      <Timer />
+      <div className="runway-caption"><span><Clock3 aria-hidden="true" /> YOUR TIME, WELL SPENT</span><span><Sparkles aria-hidden="true" /> PROTECT YOUR ATTENTION</span></div>
+    </section>
+
+    <section id="task-queue" className="queue-section" aria-label="Task queue">
+      <div className="queue-intro"><div><span className="eyebrow">THE PLAN</span><h2>Work in progress</h2></div><p>Choose a task to make it your focus.</p></div>
+      <Tasks />
+    </section>
+    <footer className="focus-footer"><span>POMOWAVES <b>—</b> FIND YOUR OWN RHYTHM</span><a href="#focus-session">BACK TO THE TOP ↑</a></footer>
+  </main>;
 }

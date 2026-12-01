@@ -1,86 +1,58 @@
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  Outlet,
-  Navigate,
-} from "react-router-dom";
-
-import {
-  SidebarProvider,
-  SidebarInset,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
-
+import { useState } from "react";
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, Link, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Settings, Waves } from "lucide-react";
 import Home from "./pages/Home.jsx";
-
 import Leaderboard from "./pages/Leaderboard.jsx";
 import Reports from "./pages/Reports.jsx";
 import AppBootstrap from "./components/AppBootstrap.jsx";
-
-import AppSidebar from "./components/app-sidebar.jsx";
-
+import SettingsDialog from "./components/SettingsDialog.jsx";
 import { Toaster } from "@/components/ui/sonner";
+import { Button } from "@/components/ui/button";
 import TimeSheet from "./pages/Timesheet.jsx";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+const queryClient = new QueryClient();
 
 export default function App() {
-  const queryClient = new QueryClient();
-
-  return (
-    <>
-      <Router>
-        <QueryClientProvider client={queryClient}>
-          <Routes>
-            <Route path="/auth/*" element={<Navigate to="/" replace />} />
-            <Route element={<AppBootstrap />}>
-              <Route element={<AppLayout />}>
-                <Route path="/" element={<Home />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/timesheet" element={<TimeSheet />} />
-                <Route path="/leaderboard" element={<Leaderboard />} />
-              </Route>
+  return <>
+    <Router>
+      <QueryClientProvider client={queryClient}>
+        <Routes>
+          <Route path="/auth/*" element={<Navigate to="/" replace />} />
+          <Route element={<AppBootstrap />}>
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/timesheet" element={<TimeSheet />} />
+              <Route path="/leaderboard" element={<Leaderboard />} />
             </Route>
-          </Routes>
-        </QueryClientProvider>
-      </Router>
-      <Toaster
-        richColors
-        toastOptions={{
-          classNames: {
-            toast: "text-center font-varela text-base",
-            title: "text-center font-varela",
-            description: "text-center font-varela",
-          },
-        }}
-      />
-    </>
-  );
+          </Route>
+        </Routes>
+      </QueryClientProvider>
+    </Router>
+    <Toaster richColors toastOptions={{ classNames: { toast: "text-center font-varela text-base", title: "text-center font-varela", description: "text-center font-varela" } }} />
+  </>;
 }
 
 function AppLayout() {
-  return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <AppHeader />
-        <Outlet />
-      </SidebarInset>
-    </SidebarProvider>
-  );
+  return <div className="app-frame"><AppHeader /><Outlet /></div>;
 }
 
 function AppHeader() {
-  return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl lg:hidden">
-      <SidebarTrigger className="-ml-1 rounded-xl" />
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-7 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-          <span className="font-display text-sm font-extrabold">P</span>
-        </div>
-        <span className="font-display text-sm font-bold tracking-tight">PomoWaves</span>
-      </div>
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const location = useLocation();
+  const navItems = [
+    { to: "/", label: "Focus" },
+    { to: "/reports", label: "Insights" },
+    { to: "/timesheet", label: "Time log" },
+    { to: "/leaderboard", label: "Community" },
+  ];
+  return <>
+    <header className="topbar">
+      <Link to="/" className="topbar-brand" aria-label="PomoWaves home"><span className="topbar-mark"><Waves aria-hidden="true" /></span><span>POMO<span>WAVES</span></span></Link>
+      <nav className="topbar-nav" aria-label="Main navigation">{navItems.map(({ to, label }) => <Link key={to} to={to} aria-current={location.pathname === to ? "page" : undefined} className={location.pathname === to ? "topbar-link is-active" : "topbar-link"}>{label}</Link>)}</nav>
+      <div className="topbar-actions"><span className="topbar-status"><i /> Workspace ready</span><Button variant="outline" size="icon" className="topbar-settings" aria-label="Open preferences" onClick={() => setSettingsOpen(true)}><Settings aria-hidden="true" /></Button></div>
     </header>
-  );
+    <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+  </>;
 }
