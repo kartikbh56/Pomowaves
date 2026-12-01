@@ -239,7 +239,7 @@ export default function TimesheetTable() {
     data: data?.documents ?? [],
     columns,
     getCoreRowModel: getCoreRowModel(),
-    manualPagination: true, // handled via Appwrite cursor
+    manualPagination: true, // handled by the demo data cursor
   })
 
   // Handle pagination forward

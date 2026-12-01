@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   Outlet,
+  Navigate,
 } from "react-router-dom";
 
 import {
@@ -15,8 +16,7 @@ import Home from "./pages/Home.jsx";
 
 import Leaderboard from "./pages/Leaderboard.jsx";
 import Reports from "./pages/Reports.jsx";
-import Auth from "./pages/Auth";
-import ProtectedRoute from "./pages/protectedRoute.jsx";
+import AppBootstrap from "./components/AppBootstrap.jsx";
 
 import AppSidebar from "./components/app-sidebar.jsx";
 
@@ -33,10 +33,8 @@ export default function App() {
       <Router>
         <QueryClientProvider client={queryClient}>
           <Routes>
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/auth/callback" element={<Auth />} />
-            {/* Protected Routes */}
-            <Route element={<ProtectedRoute />}>
+            <Route path="/auth/*" element={<Navigate to="/" replace />} />
+            <Route element={<AppBootstrap />}>
               <Route element={<AppLayout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/reports" element={<Reports />} />

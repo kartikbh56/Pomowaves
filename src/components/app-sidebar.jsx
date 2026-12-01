@@ -1,13 +1,12 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   BarChart3,
   Settings,
   Timer,
   CalendarClock,
   Medal,
-  LogOut,
 } from "lucide-react";
 import {
   Sidebar,
@@ -23,13 +22,9 @@ import {
 } from "@/components/ui/sidebar";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useAuthStore } from "../store/useAuthStore";
 import SettingsDialog from "../components/SettingsDialog";
 
 export default function AppSidebar() {
-  const user = useAuthStore((state) => state.user);
-  const navigate = useNavigate();
-  const logout = useAuthStore((state) => state.logout);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const timerItems = [
@@ -47,11 +42,6 @@ export default function AppSidebar() {
     { to: "/timesheet", icon: CalendarClock, label: "Timesheet" },
     { to: "/leaderboard", icon: Medal, label: "Leaderboard" },
   ];
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/auth");
-  };
 
   return (
     <>
@@ -95,26 +85,15 @@ export default function AppSidebar() {
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8 rounded-lg">
                 <AvatarFallback className="rounded-lg bg-primary/15 font-extrabold text-lg text-primary">
-                  <span className="text-sm font-bold">
-                    {user?.name?.[0] || "U"}
-                  </span>
+                  <span className="text-sm font-bold">D</span>
                 </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{user?.name}</span>
+                <span className="truncate font-semibold">Demo workspace</span>
                 <span className="text-xs text-muted-foreground">
-                
-                  {user?.email}
+                  Sample data enabled
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                aria-label="Logout"
-              >
-                <LogOut className="size-4" />
-              </button>
             </div>
           </SidebarMenuButton>
         </SidebarFooter>
