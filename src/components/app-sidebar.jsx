@@ -1,149 +1,55 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {
-  BarChart3,
-  Settings,
-  Timer,
-  CalendarClock,
-  Medal,
-} from "lucide-react";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
-
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BarChart3, Settings, Timer, CalendarClock, Medal, Waves } from "lucide-react";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import SettingsDialog from "../components/SettingsDialog";
 
 export default function AppSidebar() {
   const [settingsOpen, setSettingsOpen] = useState(false);
-
   const timerItems = [
-    { to: "/", icon: Timer, label: "Pomodoro", tooltip: "Pomodoro" },
-    {
-      onClick: () => setSettingsOpen(true),
-      icon: Settings,
-      label: "Settings",
-      tooltip: "Settings",
-    },
+    { to: "/", icon: Timer, label: "Focus timer", tooltip: "Focus timer" },
+    { onClick: () => setSettingsOpen(true), icon: Settings, label: "Preferences", tooltip: "Preferences" },
   ];
-
   const statsItems = [
-    { to: "/reports", icon: BarChart3, label: "Reports", tooltip: "Reports" },
-    { to: "/timesheet", icon: CalendarClock, label: "Timesheet" },
-    { to: "/leaderboard", icon: Medal, label: "Leaderboard" },
+    { to: "/reports", icon: BarChart3, label: "Insights", tooltip: "Insights" },
+    { to: "/timesheet", icon: CalendarClock, label: "Time log", tooltip: "Time log" },
+    { to: "/leaderboard", icon: Medal, label: "Community", tooltip: "Community" },
   ];
 
   return (
     <>
-      <Sidebar variant="inset" collapsible="icon">
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" asChild>
-                <Link to="/" className="flex items-center gap-2">
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/15">
-                    <span className="font-display text-sm font-extrabold">P</span>
-                  </div>
-
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">PomoWaves</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      v2.0.0
-                    </span>
-                  </div>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+      <Sidebar variant="inset" collapsible="icon" className="studio-sidebar">
+        <SidebarHeader className="studio-brand">
+          <SidebarMenu><SidebarMenuItem><SidebarMenuButton size="lg" asChild>
+            <Link to="/" className="brand-link"><span className="brand-mark"><Waves aria-hidden="true" /></span><span className="brand-copy"><strong>POMOWAVES</strong><small>FOCUS STUDIO</small></span></Link>
+          </SidebarMenuButton></SidebarMenuItem></SidebarMenu>
         </SidebarHeader>
-
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarContent>
-              <SidebarSection label="Timer" items={timerItems} />
-              <SidebarSection label="Stats" items={statsItems} />
-            </SidebarContent>
-          </SidebarGroup>
+        <div className="sidebar-caption">YOUR WORKSPACE</div>
+        <SidebarContent className="studio-navigation">
+          <SidebarSection label="FOCUS" items={timerItems} />
+          <SidebarSection label="REFLECT" items={statsItems} />
         </SidebarContent>
-
-        <SidebarFooter>
-          <SidebarMenuButton
-            asChild
-            size="lg"
-            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-          >
-            <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarFallback className="rounded-lg bg-primary/15 font-extrabold text-lg text-primary">
-                  <span className="text-sm font-bold">D</span>
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">Demo workspace</span>
-                <span className="text-xs text-muted-foreground">
-                  Sample data enabled
-                </span>
-              </div>
-            </div>
-          </SidebarMenuButton>
+        <SidebarFooter className="studio-sidebar-footer">
+          <div className="sidebar-quote"><span>“</span><p>Clarity comes from giving one thing your full attention.</p><small>THE PRACTICE</small></div>
+          <div className="sidebar-profile"><span className="profile-monogram">D</span><div><strong>Demo workspace</strong><small>Personal studio</small></div></div>
         </SidebarFooter>
       </Sidebar>
-
-      {/* Settings Dialog */}
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
   );
 }
 
-// Updated NavItem to handle both links and onClick actions
 const NavItem = ({ to, onClick, icon: Icon, label, tooltip }) => {
   const location = useLocation();
   const isActive = to && location.pathname === to;
-
-  const content = (
-    <>
-      <Icon className="size-4" />
-      <span>{label}</span>
-    </>
-  );
-
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip={tooltip} isActive={isActive}>
-        {to ? (
-          <Link to={to} className="relative">
-            {content}
-          </Link>
-        ) : (
-          <button onClick={onClick} className="relative w-full">
-            {content}
-          </button>
-        )}
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
+  const content = <><Icon aria-hidden="true" /><span>{label}</span></>;
+  return <SidebarMenuItem><SidebarMenuButton asChild tooltip={tooltip} isActive={isActive}>
+    {to ? <Link to={to}>{content}</Link> : <button onClick={onClick} className="w-full">{content}</button>}
+  </SidebarMenuButton></SidebarMenuItem>;
 };
 
-// Group section abstraction
-const SidebarSection = ({ label, items }) => (
-  <SidebarGroup>
-    <SidebarGroupLabel>{label}</SidebarGroupLabel>
-    <SidebarGroupContent>
-      <SidebarMenu>
-        {items.map((item) => (
-          <NavItem key={item.label} {...item} />
-        ))}
-      </SidebarMenu>
-    </SidebarGroupContent>
-  </SidebarGroup>
-);
+const SidebarSection = ({ label, items }) => <SidebarGroup>
+  <SidebarGroupLabel>{label}</SidebarGroupLabel>
+  <SidebarGroupContent><SidebarMenu>{items.map((item) => <NavItem key={item.label} {...item} />)}</SidebarMenu></SidebarGroupContent>
+</SidebarGroup>;
