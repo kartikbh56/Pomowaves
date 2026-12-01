@@ -40,8 +40,8 @@ export default function TimerMode({ firstClick }) {
   }
 
   return (
-    <div className="flex justify-center backdrop-blur-md my-4">
-      <div className="flex bg-muted p-1 rounded-full border lg:border-2">
+    <div className="my-2 flex justify-center">
+      <div className="flex rounded-full border border-border/80 bg-background/70 p-1.5 shadow-inner">
         {["pomodoro", "shortBreak", "longBreak"].map((btn) => (
           <Button
             key={btn}

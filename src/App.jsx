@@ -75,13 +75,13 @@ function AppLayout() {
 
 function AppHeader() {
   return (
-    <header className="flex h-14 sm:h-16 shrink-0 items-center gap-2 px-3 sm:px-4 border-b lg:hidden md:hidden">
-      <SidebarTrigger className="-ml-1" />
-      <div className="flex items-center gap-2">
-        <div className="flex aspect-square size-6 sm:size-7 items-center justify-center rounded-md bg-gradient-to-br from-[#ba4a49] to-[#7e53a2] text-white">
-          <div className="size-3 sm:size-4 bg-white rounded-sm opacity-90" />
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl lg:hidden">
+      <SidebarTrigger className="-ml-1 rounded-xl" />
+      <div className="flex items-center gap-2.5">
+        <div className="flex size-7 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+          <span className="font-display text-sm font-extrabold">P</span>
         </div>
-        <span className="font-semibold text-sm sm:text-base">Pomowaves</span>
+        <span className="font-display text-sm font-bold tracking-tight">PomoWaves</span>
       </div>
     </header>
   );

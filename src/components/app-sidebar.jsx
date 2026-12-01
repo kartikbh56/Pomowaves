@@ -61,8 +61,8 @@ export default function AppSidebar() {
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" asChild>
                 <Link to="/" className="flex items-center gap-2">
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-neutral-800 text-white">
-                    <span className="text-sm font-bold">P</span>
+                  <div className="flex aspect-square size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/15">
+                    <span className="font-display text-sm font-extrabold">P</span>
                   </div>
 
                   <div className="grid flex-1 text-left text-sm leading-tight">
@@ -94,7 +94,7 @@ export default function AppSidebar() {
           >
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarFallback className="rounded-lg font-extrabold text-lg bg-neutral-800 text-white">
+                <AvatarFallback className="rounded-lg bg-primary/15 font-extrabold text-lg text-primary">
                   <span className="text-sm font-bold">
                     {user?.name?.[0] || "U"}
                   </span>
