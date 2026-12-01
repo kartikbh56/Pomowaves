@@ -90,7 +90,7 @@ export default function StartButton({ firstClick }) {
       size="lg"
       onClick={handleClick}
       className={`${buttonClass} font-semibold transition-all duration-200 rounded-full border-3`}
-      style={{ backgroundColor: getColor(mode), color: "white" }}
+      style={{ backgroundColor: getColor(mode), color: "var(--focus-ink, white)" }}
     >
       {status === "started" ? (
         <>

@@ -1,288 +1,217 @@
-import { Databases, Permission, Role, ID, Query } from "appwrite";
-import { client } from "./appwrite";
-import { getCurrentUser } from "./auth";
+const demoUserId = "pomowaves-demo-user";
+const demoTimerSettingsId = "demo-timer-settings";
+const demoCurrentTaskId = "demo-current-task";
+const demoReportId = "demo-report";
+const demoLeaderboardId = "demo-leaderboard-user";
 
-const databases = new Databases(client);
-let userId;
-async function initializeUser() {
-  try {
-    const { $id } = await getCurrentUser();
-    userId = $id;
-  } catch (error) {
-    console.error("Failed to fetch user:", error);
-  }
-}
+const tasks = [
+  { id: "task-brief", $id: "task-brief", task: "Write project brief", estimated: 4, completed: 2 },
+  { id: "task-design", $id: "task-design", task: "Design landing page", estimated: 5, completed: 3 },
+  { id: "task-review", $id: "task-review", task: "Review pull requests", estimated: 3, completed: 1 },
+  { id: "task-research", $id: "task-research", task: "Read research notes", estimated: 2, completed: 2 },
+  { id: "task-sprint", $id: "task-sprint", task: "Plan next sprint", estimated: 3, completed: 0 },
+];
 
-initializeUser();
+const timerSettings = {
+  $id: demoTimerSettingsId,
+  pomodoro: 25,
+  shortBreak: 5,
+  longBreak: 15,
+  longBreakInterval: 4,
+  autoStartPomodoros: false,
+  autoStartBreaks: false,
+  status: "initial",
+  mode: "pomodoro",
+  completedPomodoros: 2,
+  startedAt: null,
+  secsCompletedAtPause: 0,
+  lastAccessed: new Date().toISOString(),
+};
 
-const databaseId = import.meta.env.VITE_APPWRITE_DATABASE_ID;
-const tasksCollectionId = import.meta.env.VITE_APPWRITE_TASKS_COLLECTION_ID;
-const currentTaskCollectionId = import.meta.env
-  .VITE_APPWRITE_CURRENT_TASK_COLLECTION_ID;
-const timerSettingsCollectionId = import.meta.env
-  .VITE_APPWRITE_TIMER_SETTINGS_COLLECTION_ID;
-const timeLineCollectionId = import.meta.env
-  .VITE_APPWRITE_TIMELINE_COLLECTION_ID;
-const reportsCollectionId = import.meta.env.VITE_APPWRITE_REPORTS_COLLECTION_ID;
-const leaderboardCollectionId = import.meta.env
-  .VITE_APPWRITE_LEADERBOARD_COLLECTION_ID;
+const sessionsByDay = [
+  [0, 9, 0, 25], [0, 10, 1, 25], [0, 13, 2, 50],
+  [1, 9, 1, 25], [1, 11, 0, 25], [2, 10, 2, 50],
+  [3, 9, 0, 25], [3, 14, 4, 25], [4, 10, 1, 50],
+  [5, 9, 2, 25], [6, 11, 0, 25], [7, 9, 1, 50],
+  [8, 10, 3, 25], [9, 9, 0, 25], [10, 13, 2, 50],
+  [11, 10, 1, 25], [12, 9, 4, 25], [13, 11, 0, 50],
+  [15, 9, 2, 25], [17, 10, 1, 25], [19, 9, 0, 50],
+  [21, 14, 3, 25], [23, 10, 4, 25], [25, 9, 1, 50],
+  [27, 11, 2, 25], [29, 10, 0, 25],
+];
 
-// Tasks
+let timeline = sessionsByDay.map(([daysAgo, hour, taskIndex, duration], index) => {
+  const startedAt = new Date();
+  startedAt.setDate(startedAt.getDate() - daysAgo);
+  startedAt.setHours(hour, (index * 7) % 60, 0, 0);
+  const endedAt = new Date(startedAt.getTime() + duration * 60_000);
+  return {
+    $id: `demo-session-${index + 1}`,
+    id: `demo-session-${index + 1}`,
+    task: tasks[taskIndex].task,
+    startedAt: startedAt.toISOString(),
+    endedAt: endedAt.toISOString(),
+    note: index % 4 === 0 ? "A focused block with notifications muted." : "",
+    $createdAt: startedAt.toISOString(),
+  };
+});
+
+const totalFocusMinutes = timeline.reduce(
+  (total, session) => total + Math.round((new Date(session.endedAt) - new Date(session.startedAt)) / 60_000),
+  0,
+);
+
+let report = {
+  $id: demoReportId,
+  minutesFocused: totalFocusMinutes,
+  daysAccessed: 18,
+  dayStreak: 5,
+  lastAccessed: new Date().toISOString(),
+};
+
+let currentTask = { $id: demoCurrentTaskId, currentTaskId: "task-design" };
+
+let leaderboard = [
+  { $id: "demo-leaderboard-1", userId: "user-1", name: "Maya Chen", minutesFocused: 1860, $createdAt: "2026-01-08T12:00:00.000Z" },
+  { $id: demoLeaderboardId, userId: demoUserId, name: "Demo Focuser", minutesFocused: totalFocusMinutes, $createdAt: "2026-03-12T12:00:00.000Z" },
+  { $id: "demo-leaderboard-2", userId: "user-2", name: "Jordan Lee", minutesFocused: 1245, $createdAt: "2026-02-02T12:00:00.000Z" },
+  { $id: "demo-leaderboard-3", userId: "user-3", name: "Sam Rivera", minutesFocused: 980, $createdAt: "2026-04-19T12:00:00.000Z" },
+  { $id: "demo-leaderboard-4", userId: "user-4", name: "Alex Morgan", minutesFocused: 720, $createdAt: "2026-05-01T12:00:00.000Z" },
+];
+
+const clone = (value) => structuredClone(value);
+
 export async function fetchTasks() {
-  const result = await databases.listDocuments(
-    databaseId, // databaseId
-    tasksCollectionId, // collectionIdj
-  );
-  return result.documents;
+  return clone(tasks);
 }
 
 export async function addTask(task, taskId) {
-  let result = await databases.createDocument(
-    databaseId,
-    tasksCollectionId,
-    taskId,
-    task,
-    [
-      Permission.read(Role.user(userId)), // Only this user can read
-      Permission.update(Role.user(userId)), // Only this user can update
-      Permission.delete(Role.user(userId)), // Only this user can delete
-    ],
-  );
-  return result;
+  const nextTask = { ...task, id: taskId, $id: taskId };
+  tasks.push(nextTask);
+  return clone(nextTask);
 }
 
 export async function updateTask(documentId, modification) {
-  const result = await databases.updateDocument(
-    databaseId, // databaseId
-    tasksCollectionId, // collectionId
-    documentId, // documentId
-    modification,
-  );
-  return result;
+  const index = tasks.findIndex((task) => task.$id === documentId || task.id === documentId);
+  if (index < 0) return null;
+  tasks[index] = { ...tasks[index], ...modification };
+  return clone(tasks[index]);
 }
 
 export async function deleteTask(documentId) {
-  await databases.deleteDocument(
-    databaseId, // databaseId
-    tasksCollectionId, // collectionId
-    documentId, // documentId
-  );
+  const index = tasks.findIndex((task) => task.$id === documentId || task.id === documentId);
+  if (index >= 0) tasks.splice(index, 1);
 }
 
-/*********************************************************************************/
-// currentTask
-
 export async function fetchCurrentTask() {
-  // in currentTask collection, there should be only one document per user
-  const result = await databases.listDocuments(
-    databaseId,
-    currentTaskCollectionId,
-  );
-  return result?.documents[0];
+  return clone(currentTask);
 }
 
 export async function addCurrentTask(currentTaskId) {
-  const result = await databases.createDocument(
-    databaseId, // databaseId
-    currentTaskCollectionId, // collectionId
-    ID.unique(), // documentId
-    { currentTaskId: currentTaskId }, // data
-    [
-      Permission.read(Role.user(userId)), // Only this user can read
-      Permission.update(Role.user(userId)), // Only this user can update
-      Permission.delete(Role.user(userId)), // Only this user can delete
-    ],
-  );
-  return result;
+  currentTask = { ...currentTask, currentTaskId };
+  return clone(currentTask);
 }
 
-export async function updateCurrentTask(currentTaskDocumentID, newTaskId) {
-  const result = await databases.updateDocument(
-    databaseId,
-    currentTaskCollectionId,
-    currentTaskDocumentID,
-    { currentTaskId: newTaskId },
-  );
-  return result;
+export async function updateCurrentTask(_documentId, currentTaskId) {
+  currentTask = { ...currentTask, currentTaskId };
+  return clone(currentTask);
 }
-
-/*********************************************************************************/
-// Timer settings
 
 export async function fetchTimerSettings() {
-  const result = await databases.listDocuments(
-    databaseId, // databaseId
-    timerSettingsCollectionId, // collectionId
-  );
-  return result?.documents[0];
+  return clone(timerSettings);
 }
 
-export async function createTimerSettings(timerSettings) {
-  const result = await databases.createDocument(
-    databaseId, // databaseId
-    timerSettingsCollectionId, // collectionId
-    ID.unique(), // documentId
-    timerSettings, // data
-    [
-      Permission.read(Role.user(userId)), // Only this user can read
-      Permission.update(Role.user(userId)), // Only this user can update
-      Permission.delete(Role.user(userId)), // Only this user can delete
-    ],
-  );
-  return result;
+export async function createTimerSettings(settings) {
+  Object.assign(timerSettings, settings, { $id: demoTimerSettingsId });
+  return clone(timerSettings);
 }
 
-export async function updateTimerSettings(
-  timerSettingsDocumentId,
-  modification,
-) {
-  const result = await databases.updateDocument(
-    databaseId,
-    timerSettingsCollectionId,
-    timerSettingsDocumentId,
-    modification,
-  );
-  return result;
+export async function updateTimerSettings(_documentId, modification) {
+  Object.assign(timerSettings, modification, { $id: demoTimerSettingsId });
+  return clone(timerSettings);
 }
 
-/*********************************************************************************/
-// Timeline
 export async function initialFetchTimeline(limit) {
-  const docs = await databases.listDocuments(databaseId, timeLineCollectionId, [
-    Query.limit(limit),
-    Query.orderDesc("startedAt"),
-  ]);
-  return docs;
+  const documents = [...timeline]
+    .sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))
+    .slice(0, limit);
+  return { documents: clone(documents), total: timeline.length };
 }
 
 export async function fetchTimeline(limit, lastId) {
-  const docs = await databases.listDocuments(databaseId, timeLineCollectionId, [
-    Query.limit(limit),
-    Query.cursorAfter(lastId),
-    Query.orderDesc("startedAt"),
-  ]);
-  return docs;
+  const sorted = [...timeline].sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
+  const cursorIndex = sorted.findIndex((entry) => entry.$id === lastId || entry.id === lastId);
+  const start = cursorIndex < 0 ? 0 : cursorIndex + 1;
+  return { documents: clone(sorted.slice(start, start + limit)), total: timeline.length };
 }
 
 export async function fetchTimelineOnDate(fromDate, toDate) {
-  const docs = await databases.listDocuments(databaseId, timeLineCollectionId, [
-    Query.and([
-      Query.lessThan("endedAt", toDate),
-      Query.greaterThan("startedAt", fromDate),
-    ]),
-    Query.limit(5000),
-  ]);
-  return docs.documents;
+  const start = new Date(fromDate).getTime();
+  const end = new Date(toDate).getTime();
+  return clone(timeline.filter((entry) => {
+    const sessionStart = new Date(entry.startedAt).getTime();
+    const sessionEnd = new Date(entry.endedAt).getTime();
+    return sessionStart <= end && sessionEnd >= start;
+  }));
 }
 
-export async function addTimeLine(report) {
-  let result = await databases.createDocument(
-    databaseId,
-    timeLineCollectionId,
-    report.id,
-    {
-      task: report.task,
-      startedAt: report.startedAt,
-      endedAt: report.endedAt,
-    },
-    [
-      Permission.read(Role.user(userId)), // Only this user can read
-      Permission.update(Role.user(userId)), // Only this user can update
-      Permission.delete(Role.user(userId)), // Only this user can delete
-    ],
-  );
-
-  return result;
+export async function addTimeLine(entry) {
+  const nextEntry = {
+    ...entry,
+    $id: entry.id || crypto.randomUUID(),
+    id: entry.id || crypto.randomUUID(),
+    startedAt: new Date(entry.startedAt).toISOString(),
+    endedAt: new Date(entry.endedAt).toISOString(),
+    $createdAt: new Date().toISOString(),
+  };
+  timeline = [nextEntry, ...timeline];
+  return clone(nextEntry);
 }
 
-export async function deleteTimeline(documentId) {
-  const result = await databases.deleteDocument(
-    databaseId, // databaseId
-    timeLineCollectionId, // collectionId
-    documentId, // documentId
-  );
-  return result;
+export async function deleteTimeline(entryOrId) {
+  const id = typeof entryOrId === "string" ? entryOrId : entryOrId?.id || entryOrId?.$id;
+  timeline = timeline.filter((entry) => entry.id !== id && entry.$id !== id);
 }
 
 export async function updateTimeline(documentId, modification) {
-  const result = await databases.updateDocument(
-    databaseId, // databaseId
-    timeLineCollectionId, // collectionId
-    documentId, // documentId
-    modification,
-  );
-  return result;
+  const id = typeof documentId === "string" ? documentId : documentId?.id || documentId?.$id;
+  const index = timeline.findIndex((entry) => entry.id === id || entry.$id === id);
+  if (index < 0) return null;
+  timeline[index] = { ...timeline[index], ...modification };
+  return clone(timeline[index]);
 }
 
-/******************************************************************/
-// REPORTS
 export async function fetchReports() {
-  const result = await databases.listDocuments(databaseId, reportsCollectionId);
-  return result?.documents[0];
+  return clone(report);
 }
 
 export async function createReport(reports) {
-  const result = await databases.createDocument(
-    databaseId, // databaseId
-    reportsCollectionId, // collectionId
-    ID.unique(), // documentId
-    reports, // data
-    [
-      Permission.read(Role.user(userId)), // Only this user can read
-      Permission.update(Role.user(userId)), // Only this user can update
-      Permission.delete(Role.user(userId)), // Only this user can delete
-    ],
-  );
-  return result;
+  report = { ...reports, $id: demoReportId };
+  return clone(report);
 }
 
-export async function updateReport(reportsDocumentId, modification) {
-  const result = await databases.updateDocument(
-    databaseId,
-    reportsCollectionId,
-    reportsDocumentId,
-    modification,
-  );
-  return result;
+export async function updateReport(_documentId, modification) {
+  report = { ...report, ...modification, $id: demoReportId };
+  return clone(report);
 }
-
-/******************************************************************/
-// Leaderboard
 
 export async function fetchleaderboardEntries() {
-  const docs = await databases.listDocuments(
-    databaseId,
-    leaderboardCollectionId,
-    [Query.orderDesc("minutesFocused")],
-  );
-  return docs?.documents;
+  return clone(leaderboard).sort((a, b) => b.minutesFocused - a.minutesFocused);
 }
 
 export async function getUserFromLeaderboard(userId) {
-  const result = await databases.listDocuments(
-    databaseId, // databaseId
-    leaderboardCollectionId, // collectionId
-    [Query.equal("userId", [userId])],
-  );
-  return result?.documents;
+  return clone(leaderboard.filter((entry) => entry.userId === userId));
 }
 
 export async function addUserToLeaderboard(userId, name) {
-  const result = await databases.createDocument(
-    databaseId, // databaseId
-    leaderboardCollectionId, // collectionId
-    ID.unique(), // documentId
-    { userId: userId, name: name, minutesFocused: 0 }, // data
-  );
-  return result;
+  const entry = { $id: demoLeaderboardId, userId, name, minutesFocused: 0, $createdAt: new Date().toISOString() };
+  leaderboard.push(entry);
+  return clone(entry);
 }
 
 export async function updateLeaderboardProgress(documentId, modification) {
-  const result = await databases.updateDocument(
-    databaseId, // databaseId
-    leaderboardCollectionId, // collectionId
-    documentId, // documentId
-    modification,
-  );
-  return result;
+  const index = leaderboard.findIndex((entry) => entry.$id === documentId);
+  if (index < 0) return null;
+  leaderboard[index] = { ...leaderboard[index], ...modification };
+  return clone(leaderboard[index]);
 }

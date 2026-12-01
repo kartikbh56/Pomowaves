@@ -34,8 +34,8 @@ export default function Clock({ firstClick }) {
   const { icon: Icon, message } = MODE_ICONS[mode];
 
   // Responsive sizing
-  const circleSize = 400;
-  const strokeWidth = 25;
+  const circleSize = 370;
+  const strokeWidth = 13;
   const iconSize = "h-4 w-4";
 
   return (

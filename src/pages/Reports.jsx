@@ -1,150 +1,20 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+import { useState } from "react";
+import { ArrowDownToLine, ArrowUpRight, CalendarDays, Clock3, Coffee, ListChecks, Timer } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { toast } from "sonner";
+import { weeklyFocus } from "../data/sampleData";
 
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-
-import StatCards from "../components/reports/StatCards";
-import { useReportsStore } from "../store/useReportsStore";
-import { fetchTimelineOnDate } from "../backend/db";
-import DayWiseAreaChart from "../components/reports/DayWiseAreaChart";
-import WeekWiseBarChart from "../components/reports/WeekWiseBarChart";
-import MonthWiseBarChart from "../components/reports/MonthWiseBarChart";
-import { formatMinutes, getMinutes, getTimeStamps } from "../utils/formatDate";
-import TaskWiseChart from "../components/reports/TaskWiseChart";
-import TimelineSelector from "../components/reports/TimelineSelector";
-
+const periods = { Daily: { focus: "3h 25m", sessions: "8", avg: "25 min", breaks: "35 min", tasks: "4 / 6", comparison: "+18%" }, Weekly: { focus: "24h 35m", sessions: "52", avg: "28 min", breaks: "3h 10m", tasks: "18 / 24", comparison: "+12%" }, Monthly: { focus: "96h 20m", sessions: "204", avg: "27 min", breaks: "12h 40m", tasks: "63 / 78", comparison: "+9%" } };
+const cards = [{ key: "focus", label: "FOCUSED HOURS", icon: Clock3 }, { key: "sessions", label: "POMODOROS", icon: Timer }, { key: "avg", label: "AVG. SESSION", icon: ListChecks }, { key: "breaks", label: "BREAK TIME", icon: Coffee }];
 export default function Reports() {
-  const [view, setView] = useState("day");
-  const [date, setDate] = useState(new Date());
-  const minutesFocused = useReportsStore((state) => state.minutesFocused);
-  const daysAccessed = useReportsStore((state) => state.daysAccessed);
-  const dayStreak = useReportsStore((state) => state.dayStreak);
-  const hoursFocused = minutesFocused > 0 ? Math.round(minutesFocused / 60) : 0;
-
-  const timeStamps = useMemo(() => getTimeStamps(view, date), [view, date]);
-
-  const { data = [] } = useQuery({
-    queryKey: [
-      "timeline",
-      view,
-      timeStamps.start.toISOString(),
-      timeStamps.end.toISOString(),
-    ],
-    queryFn: () => fetchTimelineOnDate(timeStamps.start, timeStamps.end),
-    placeholderData: (prev) => prev, // keep cache between view switches
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-
-  let avgFocusTime = { description: "", value: 0 };
-  let totalFocusTime = { description: "", value: 0 };
-
-  // --- Group by task ---
-  const taskWiseData = data.reduce((resultArr, currentData) => {
-    const existingIndex = resultArr.findIndex(
-      (d) => d.task === currentData.task
-    );
-    if (existingIndex !== -1) {
-      resultArr[existingIndex].minutes += getMinutes(
-        currentData.startedAt,
-        currentData.endedAt
-      );
-    } else {
-      resultArr.push({
-        task: currentData.task,
-        minutes: getMinutes(currentData.startedAt, currentData.endedAt),
-      });
-    }
-    return resultArr;
-  }, []);
-  taskWiseData.sort((a, b) => b.minutes - a.minutes);
-
-  const totalFocusMinutes = taskWiseData.reduce(
-    (acc, cur) => acc + cur.minutes,
-    0
-  );
-
-  // Compute average focus time
-  if (view === "day") {
-    avgFocusTime.description =
-      "Average daily focus hours across all sessions so far";
-    avgFocusTime.value = formatMinutes(
-      Math.round(minutesFocused / daysAccessed)
-    );
-    totalFocusTime.description = "Total hours focused on this day";
-    totalFocusTime.value = formatMinutes(totalFocusMinutes);
-  } else if (view === "week") {
-    const now = new Date();
-    const isCurrentWeek = timeStamps.start <= now && timeStamps.end >= now;
-
-    const daysInWeekSoFar =
-      Math.floor((now - timeStamps.start) / (1000 * 60 * 60 * 24)) + 1;
-    const divisor = isCurrentWeek ? daysInWeekSoFar : 7;
-
-    avgFocusTime.description = "Average daily focus time in this week";
-    avgFocusTime.value = formatMinutes(Math.round(totalFocusMinutes / divisor));
-    totalFocusTime.description = "Total hours focused in this week";
-    totalFocusTime.value = formatMinutes(totalFocusMinutes);
-  } else {
-    const now = new Date();
-    const isCurrentMonth = timeStamps.start <= now && timeStamps.end >= now;
-
-    const daysInMonthSoFar =
-      Math.floor((now - timeStamps.start) / (1000 * 60 * 60 * 24)) + 1;
-    const totalDaysInMonth =
-      Math.floor((timeStamps.end - timeStamps.start) / (1000 * 60 * 60 * 24)) +
-      1;
-
-    const divisor = isCurrentMonth ? daysInMonthSoFar : totalDaysInMonth;
-
-    avgFocusTime.description = "Average daily focus time in this month";
-    avgFocusTime.value = formatMinutes(Math.round(totalFocusMinutes / divisor));
-    totalFocusTime.description = "Total hours focused in this month";
-    totalFocusTime.value = formatMinutes(totalFocusMinutes);
-  }
-
-  return (
-    <div className="container mx-auto p-4">
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
-        <p className="text-muted-foreground">
-          Track your productivity and focus patterns over time
-        </p>
-      </div>
-
-      <TimelineSelector
-        view={view}
-        setView={setView}
-        date={date}
-        setDate={setDate}
-        timeStamps={timeStamps}
-      />
-
-      <StatCards
-        hoursFocused={hoursFocused}
-        daysAccessed={daysAccessed}
-        dayStreak={dayStreak}
-        timelineTotal={totalFocusTime.value}
-        timelineDescription={totalFocusTime.description}
-        avgFocusTimeDescription={avgFocusTime.description}
-        avgFocusTime={avgFocusTime.value}
-      />
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">
-        {view === "day" && <DayWiseAreaChart data={data} />}
-        {view === "week" && (
-          <WeekWiseBarChart firstDayOfTheWeek={timeStamps.start} data={data} />
-        )}
-        {view === "month" && (
-          <MonthWiseBarChart
-            firstDayOfTheMonth={timeStamps.start}
-            lastDayOfTheMonth={timeStamps.end}
-            data={data}
-          />
-        )}
-        <TaskWiseChart data={taskWiseData} />
-      </div>
-    </div>
-  );
+  const [period, setPeriod] = useState("Weekly");
+  const active = periods[period];
+  const data = period === "Daily" ? weeklyFocus.slice(0, 5) : period === "Monthly" ? [{ day: "Wk 1", hours: 20.4 }, { day: "Wk 2", hours: 25.8 }, { day: "Wk 3", hours: 22.6 }, { day: "Wk 4", hours: 27.5 }] : weeklyFocus;
+  return <div className="page-wrap reports-page">
+    <div className="page-heading-row"><div><div className="eyebrow">YOUR TIME, MADE VISIBLE</div><h1>Reports<span>.</span></h1><p>A considered look at the work you’ve put in.</p></div><div className="report-actions"><label className="range-select"><CalendarDays /><select aria-label="Choose report period" value={period} onChange={(event) => setPeriod(event.target.value)}><option>Daily</option><option>Weekly</option><option>Monthly</option></select></label><button className="button-secondary" onClick={() => toast.success("Report ready", { description: "Your sample report is prepared for export." })}><ArrowDownToLine />Export</button></div></div>
+    <div className="report-tabs" role="tablist" aria-label="Report period">{Object.keys(periods).map((item) => <button key={item} role="tab" aria-selected={period === item} className={period === item ? "active" : ""} onClick={() => setPeriod(item)}>{item} report</button>)}</div>
+    <section className="report-summary-grid">{cards.map(({ key, label, icon: Icon }) => <article key={key} className="report-summary-card"><span className="report-summary-icon"><Icon /></span><span className="micro-label">{label}</span><strong>{active[key]}</strong><small><ArrowUpRight /> {active.comparison} from previous {period.toLowerCase()}</small></article>)}</section>
+    <section className="chart-panel report-chart-panel"><div className="chart-panel-heading"><div><span className="micro-label">PRODUCTIVITY TREND</span><h2>{period === "Weekly" ? "Focus, day by day." : period === "Daily" ? "Your day, in sessions." : "A month of momentum."}</h2></div><span className="range-date">DEC 01 — DEC 07, 2025</span></div><div className="report-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 16, right: 10, left: -22, bottom: 0 }}><CartesianGrid vertical={false} stroke="#e7e9e2" strokeDasharray="3 5" /><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "#75818b", fontSize: 12 }} dy={9} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "#9aa3aa", fontSize: 11 }} tickFormatter={(value) => `${value}h`} /><Tooltip contentStyle={{ border: "1px solid #e7e9e2", borderRadius: 8 }} formatter={(value) => [`${value} hours`, "Focused"]} /><Bar dataKey="hours" fill="#172d42" radius={[5, 5, 0, 0]} barSize={period === "Monthly" ? 54 : 36} /></BarChart></ResponsiveContainer></div></section>
+    <div className="report-bottom-grid"><section className="report-highlight"><span className="micro-label">A SMALL THING WORTH NOTICING</span><strong>You showed up<br />every day this week.</strong><p>Your most consistent week in the last month. That’s something to build on.</p><div className="report-streak"><span>7</span><small>days in a row</small><div>{[1, 2, 3, 4, 5, 6, 7].map((day) => <i key={day} />)}</div></div></section><section className="report-completion"><span className="micro-label">TASK COMPLETION</span><h2>Progress you can feel.</h2><div className="completion-number"><strong>{active.tasks}</strong><span>tasks completed</span></div><div className="progress-line"><span style={{ width: period === "Daily" ? "67%" : period === "Weekly" ? "75%" : "81%" }} /></div><div className="completion-footer"><span>Keep your next step small</span><strong>{period === "Daily" ? "67%" : period === "Weekly" ? "75%" : "81%"}</strong></div></section></div>
+  </div>;
 }
